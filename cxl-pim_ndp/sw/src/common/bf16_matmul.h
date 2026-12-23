@@ -41,17 +41,19 @@ static void bf16_fmatmul(float *c, const uint16_t *a, const uint16_t *b,
 }
 
 static float bf16_dotp(const uint16_t *a, const uint16_t *b, size_t n) {
+    if (n == 0)
+        return 0.0f;
     size_t vl0 = __riscv_vsetvl_e16m1(n);
     vfloat32m2_t acc = __riscv_vfmv_v_f_f32m2(0.0f, vl0);
     for (size_t i = 0; i < n; ) {
         size_t vl = __riscv_vsetvl_e16m1(n - i);
         vbfloat16m1_t va = __riscv_vle16_v_bf16m1((const __bf16 *)(a + i), vl);
         vbfloat16m1_t vb = __riscv_vle16_v_bf16m1((const __bf16 *)(b + i), vl);
-        acc = __riscv_vfwmaccbf16_vv_f32m2(acc, va, vb, vl);
+        acc = __riscv_vfwmaccbf16_vv_f32m2_tu(acc, va, vb, vl);
         i += vl;
     }
 
-    vfloat32m1_t z = __riscv_vfmv_v_f_f32m1(0.0f, vl0);
+    vfloat32m1_t z = __riscv_vfmv_s_f_f32m1(0.0f, 1);
     return __riscv_vfmv_f_s_f32m1_f32(
         __riscv_vfredusum_vs_f32m2_f32m1(acc, z, vl0));
 }
